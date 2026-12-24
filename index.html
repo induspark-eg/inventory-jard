@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>جرد الإكسسوارات والموبايلات</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Tahoma,Arial;background:#0f172a;color:#f8fafc}header{padding:20px;background:linear-gradient(135deg,#111827,#1e3a5f)}h1{margin:0;font-size:26px}.sub{color:#cbd5e1;margin-top:6px}.wrap{max-width:1000px;margin:auto;padding:16px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}.stat,.card{background:#1e293b;border:1px solid #334155;border-radius:16px;padding:14px}.stat b{font-size:24px;display:block}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}label{font-size:13px;color:#cbd5e1}input,select{width:100%;padding:12px;margin-top:5px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;font-size:16px}button{padding:12px 16px;border:0;border-radius:10px;background:#f59e0b;color:#111;font-weight:700;cursor:pointer}.btn2{background:#334155;color:#fff}.danger{background:#dc2626;color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.item{display:flex;justify-content:space-between;gap:12px;align-items:center}.meta{color:#cbd5e1;line-height:1.7}.qty{font-size:22px;font-weight:800}.low{color:#fca5a5}.search{margin:14px 0}@media(max-width:600px){.item{flex-direction:column;align-items:stretch}}
+#printArea{display:none}@media print{body{background:#fff}header,.wrap{display:none!important}#printArea{display:block;color:#111;font-family:Tahoma,Arial}.phead{background:#172f45;color:#fff;text-align:center;padding:18px 10px 14px;border-radius:0 0 50% 50%/0 0 28px 28px;font-size:24px;font-weight:800}table{width:100%;border-collapse:collapse;margin-top:8px}th{background:#2f5d73;color:#fff;padding:10px;border:1px solid #9db8c6}td{padding:9px;border:1px solid #cbd5e1;text-align:center}tr:nth-child(even) td{background:#dbeafe}.pfoot{background:#172f45;color:#fff;padding:12px;display:flex;justify-content:space-between;font-weight:800;margin-top:8px}}</style></head><body><header><h1>📦 جرد الإكسسوارات والموبايلات</h1><div class="sub">سجّل النوع والموديل والسعة أو الوات والسعر والكمية. البيانات بتتحفظ على الجهاز ده بس.</div></header><div class="wrap">
+<div class="stats"><div class="stat"><span>عدد الأصناف</span><b id="sItems">0</b></div><div class="stat"><span>إجمالي القطع</span><b id="sQty">0</b></div><div class="stat"><span>قيمة المخزون</span><b id="sValue">0 ج</b></div><div class="stat"><span>أصناف قربت تخلص</span><b id="sLow">0</b></div></div>
+<div class="card"><h2 id="formTitle">إضافة صنف</h2><form id="f"><div class="grid">
+<div><label>النوع</label><select id="type"><option>موبايل</option><option>سماعة</option><option>شاحن</option><option>باور بانك</option><option>جراب</option><option>اسكرينة</option><option>كابل</option><option>إكسسوار آخر</option></select></div>
+<div><label>الشركة</label><input id="brand" placeholder="مثال: Anker / Xiaomi"></div><div><label>الموديل *</label><input id="model" required placeholder="مثال: Galaxy A17"></div>
+<div><label>السعة / الوات</label><input id="spec" placeholder="10000mAh أو 25W أو 128GB"></div>
+<div><label>السعر (جنيه) *</label><input id="price" inputmode="decimal" required placeholder="0"></div>
+<div><label>الكمية *</label><input id="qty" inputmode="numeric" required placeholder="0"></div>
+<div><label>ملحوظة</label><input id="note" placeholder="لون / مكان الرف"></div>
+</div><div class="row" style="margin-top:14px"><button>حفظ الصنف</button><button type="button" class="btn2" id="cancel" hidden>إلغاء التعديل</button></div></form></div>
+<input class="search" id="q" placeholder="🔍 دور بالنوع أو الموديل أو السعة / الوات">
+<div class="row"><select id="filter" style="max-width:220px"><option value="">كل الأنواع</option></select><button class="btn2" id="export">📊 تنزيل إكسل</button><button id="printBtn">🖨️ طباعة الجرد</button></div>
+<div id="list" style="display:grid;gap:10px;margin-top:14px"></div>
+</div><div id="printArea"></div><script>
+const $=id=>document.getElementById(id);let items=JSON.parse(localStorage.getItem('inventory_items')||'[]'),editId=null;
+const norm=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/,/g,'.');
+const num=s=>parseFloat(norm(s))||0, save=()=>localStorage.setItem('inventory_items',JSON.stringify(items));
+function render(){const q=$('q').value.trim().toLowerCase(),ft=$('filter').value;
+$('sItems').textContent=items.length;$('sQty').textContent=items.reduce((a,x)=>a+x.qty,0);
+$('sValue').textContent=items.reduce((a,x)=>a+x.qty*x.price,0).toLocaleString('ar-EG')+' ج';
+$('sLow').textContent=items.filter(x=>x.qty<=2).length;
+const types=[...new Set(items.map(x=>x.type))];$('filter').innerHTML='<option value="">كل الأنواع</option>'+types.map(t=>`<option ${t===ft?'selected':''}>${t}</option>`).join('');
+const rows=items.filter(x=>(!ft||x.type===ft)&&(!q||`${x.type} ${x.brand||''} ${x.model} ${x.spec} ${x.note}`.toLowerCase().includes(q)));
+$('list').innerHTML=rows.length?rows.map(x=>`<div class="card item"><div><b style="font-size:19px">${x.type}${x.brand?' / '+x.brand:''} — ${x.model}</b><div class="meta">${x.spec?'السعة / الوات: '+x.spec+'<br>':''}السعر: ${x.price.toLocaleString('ar-EG')} جنيه<br>قيمة الصنف: ${(x.price*x.qty).toLocaleString('ar-EG')} جنيه${x.note?'<br>'+x.note:''}</div></div><div style="text-align:center"><div class="qty ${x.qty<=2?'low':''}">${x.qty} قطعة</div><div class="row"><button class="btn2" onclick="chg('${x.id}',1)">+1</button><button class="btn2" onclick="chg('${x.id}',-1)">-1</button><button class="btn2" onclick="editItem('${x.id}')">تعديل</button><button class="danger" onclick="delItem('${x.id}')">حذف</button></div></div></div>`).join(''):'<div class="card">لسه مفيش أصناف. ضيف أول صنف من فوق.</div>'}
+window.chg=(id,d)=>{const x=items.find(i=>i.id===id);x.qty=Math.max(0,x.qty+d);save();render()};
+window.delItem=id=>{if(confirm('تحذف الصنف ده؟')){items=items.filter(i=>i.id!==id);save();render()}};
+window.editItem=id=>{const x=items.find(i=>i.id===id);editId=id;$('type').value=x.type;$('brand').value=x.brand||'';$('model').value=x.model;$('spec').value=x.spec;$('price').value=x.price;$('qty').value=x.qty;$('note').value=x.note;$('formTitle').textContent='تعديل صنف';$('cancel').hidden=false;scrollTo({top:0,behavior:'smooth'})};
+$('cancel').onclick=()=>{editId=null;$('f').reset();$('formTitle').textContent='إضافة صنف';$('cancel').hidden=true};
+$('f').onsubmit=e=>{e.preventDefault();const data={type:$('type').value,brand:$('brand').value.trim(),model:$('model').value.trim(),spec:$('spec').value.trim(),price:num($('price').value),qty:Math.max(0,Math.round(num($('qty').value))),note:$('note').value.trim()};
+if(editId)Object.assign(items.find(i=>i.id===editId),data);else items.unshift({id:Date.now().toString(),...data});
+save();$('cancel').onclick();render()};
+$('q').oninput=render;$('filter').onchange=render;
+$('export').onclick=()=>{const csv='\ufeffالنوع,الموديل,السعة / الوات,السعر,الكمية,قيمة الصنف,ملحوظة\n'+items.map(x=>[x.type,x.model,x.spec,x.price,x.qty,x.price*x.qty,x.note].map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='inventory.csv';a.click()};
+$('printBtn').onclick=()=>{const ft=$('filter').value;const rows=items.filter(x=>!ft||x.type===ft);const title=ft?('جرد '+ft):'جرد الإكسسوارات والموبايلات';
+$('printArea').innerHTML=`<div class="phead">${title}</div><table><thead><tr><th>م</th><th>النوع / الشركة</th><th>الموديل</th><th>السعة / الوات</th><th>السعر</th><th>الكمية</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${x.type}${x.brand?' / '+x.brand:''}</td><td>${x.model}</td><td>${x.spec||'-'}</td><td>${x.price.toLocaleString('ar-EG')}</td><td>${x.qty}</td></tr>`).join('')}</tbody></table><div class="pfoot"><span>إجمالي القطع</span><span>${rows.reduce((a,x)=>a+x.qty,0)}</span></div>`;window.print()};
+render();
+</script></body></html>
