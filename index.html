@@ -32,9 +32,20 @@ $('f').onsubmit=e=>{e.preventDefault();const data={type:$('type').value,brand:$(
 if(editId)Object.assign(items.find(i=>i.id===editId),data);else items.unshift({id:Date.now().toString(),...data});
 save();$('cancel').onclick();render()};
 $('q').oninput=render;$('filter').onchange=render;
-$('export').onclick=()=>{const rows=items.map((x,i)=>`<tr style="background:${i%2?'#dbeafe':'#ffffff'}"><td>${i+1}</td><td>${x.type}${x.brand?' / '+x.brand:''}</td><td>${x.model}</td><td>${x.spec||''}</td><td>${x.price}</td><td>${x.qty}</td><td>${x.price*x.qty}</td><td>${x.note||''}</td></tr>`).join('');
-const html=`<html dir="rtl"><head><meta charset="utf-8"></head><body><table border="1" style="border-collapse:collapse;font-family:Tahoma;text-align:center"><tr><td colspan="8" style="background:#172f45;color:#fff;font-size:20px;font-weight:bold;padding:14px">جرد الإكسسوارات والموبايلات</td></tr><tr style="background:#2f5d73;color:#fff;font-weight:bold"><td>م</td><td>النوع / الشركة</td><td>الموديل</td><td>السعة / الوات</td><td>السعر</td><td>الكمية</td><td>قيمة الصنف</td><td>ملحوظة</td></tr>${rows}<tr style="background:#172f45;color:#fff;font-weight:bold"><td colspan="5">إجمالي القطع</td><td>${items.reduce((a,x)=>a+x.qty,0)}</td><td>${items.reduce((a,x)=>a+x.qty*x.price,0)}</td><td></td></tr></table></body></html>`;
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel'}));a.download='inventory.xls';a.click()};
+$('export').onclick=async()=>{try{
+if(!window.XLSX){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+const data=[['جرد الإكسسوارات والموبايلات'],['م','النوع / الشركة','الموديل','السعة / الوات','السعر','الكمية','قيمة الصنف','ملحوظة'],
+...items.map((x,i)=>[i+1,x.type+(x.brand?' / '+x.brand:''),x.model,x.spec||'',x.price,x.qty,x.price*x.qty,x.note||'']),
+['إجمالي القطع','','','', '',items.reduce((a,x)=>a+x.qty,0),items.reduce((a,x)=>a+x.qty*x.price,0),'']];
+const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:6},{wch:24},{wch:18},{wch:16},{wch:12},{wch:10},{wch:14},{wch:18}];
+ws['!merges']=[{s:{r:0,c:0},e:{r:0,c:7}}];ws['!rtl']=true;
+const style=(r,c,st)=>{const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s=st};
+for(let c=0;c<8;c++){style(0,c,{fill:{fgColor:{rgb:'172F45'}},font:{color:{rgb:'FFFFFF'},bold:true,sz:16},alignment:{horizontal:'center',vertical:'center'}});
+style(1,c,{fill:{fgColor:{rgb:'2F5D73'}},font:{color:{rgb:'FFFFFF'},bold:true},alignment:{horizontal:'center'}})}
+items.forEach((x,i)=>{for(let c=0;c<8;c++)style(i+2,c,{fill:{fgColor:{rgb:i%2?'DBEAFE':'FFFFFF'}},alignment:{horizontal:'center'}})});
+const lr=data.length-1;for(let c=0;c<8;c++)style(lr,c,{fill:{fgColor:{rgb:'172F45'}},font:{color:{rgb:'FFFFFF'},bold:true},alignment:{horizontal:'center'}});
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'الجرد');XLSX.writeFile(wb,'inventory.xlsx');
+}catch(e){alert('معلش، تنزيل الإكسل وقع. جرّب زرار الطباعة أو افتح الصفحة على النت وجرّب تاني.')}};
 $('printBtn').onclick=()=>{const ft=$('filter').value;const rows=items.filter(x=>!ft||x.type===ft);const title=ft?('جرد '+ft):'جرد الإكسسوارات والموبايلات';
 $('printArea').innerHTML=`<div class="phead">${title}</div><table><thead><tr><th>م</th><th>النوع / الشركة</th><th>الموديل</th><th>السعة / الوات</th><th>السعر</th><th>الكمية</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${x.type}${x.brand?' / '+x.brand:''}</td><td>${x.model}</td><td>${x.spec||'-'}</td><td>${x.price.toLocaleString('ar-EG')}</td><td>${x.qty}</td></tr>`).join('')}</tbody></table><div class="pfoot"><span>إجمالي القطع</span><span>${rows.reduce((a,x)=>a+x.qty,0)}</span></div>`;window.print()};
 render();
